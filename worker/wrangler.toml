@@ -1,0 +1,9 @@
+name = "reading-tracker-proxy"
+main = "index.js"
+compatibility_date = "2024-11-01"
+
+# デプロイ後、下記コマンドでAPIキーを設定してください(このファイルには書かないこと)
+#   wrangler secret put ANTHROPIC_API_KEY
+#
+# アプリからのアクセスを許可するオリジン(GitHub PagesのURL)を制限する場合は
+# index.js の ALLOWED_ORIGIN を書き換えてください。

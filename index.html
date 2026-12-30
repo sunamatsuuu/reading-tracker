@@ -75,6 +75,8 @@
   .overlay-header{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;}
   .overlay-header h2{font-size:16px;margin:0;flex:1;color:var(--ink);}
   .icon-btn{background:none;border:none;font-size:20px;color:var(--blue-700);cursor:pointer;padding:4px 8px;font-family:inherit;}
+  .settings-row{display:flex;gap:8px;}
+  .ai-card .links{margin-top:10px;}
   .overlay-body{padding:16px;max-width:640px;margin:0 auto;}
   .detail-cover{width:120px;height:170px;border-radius:10px;background:var(--blue-100);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--blue-500);font-size:40px;}
   .detail-cover img{width:100%;height:100%;object-fit:cover;}
@@ -253,8 +255,22 @@ function render(){
   else html = renderList();
   if(state.toastMsg) html += `<div class="toast">${esc(state.toastMsg)}</div>`;
   if(state.confirmDeleteId) html += renderConfirmModal();
+  if(state.settingsOpen) html += renderSettingsModal();
   app.innerHTML = html;
   attachListEvents(); attachDetailEvents(); attachAddEvents(); attachModalEvents();
+}
+
+function renderSettingsModal(){
+  const current = getProxyUrl();
+  return `<div class="modal-backdrop" id="settingsBackdrop"><div class="modal-box">
+    <p style="margin-bottom:8px;font-weight:700;">AI要約の接続先(Cloudflare Worker)</p>
+    <p style="font-size:12.5px;">デプロイしたWorkerのURL(例: https://reading-tracker-proxy.xxxx.workers.dev)を入力してください。空欄にすると機能をオフにできます。</p>
+    <input type="text" id="proxyUrlInput" placeholder="https://xxxx.workers.dev" value="${esc(current)}" style="margin-bottom:14px;">
+    <div class="modal-actions">
+      <button class="btn btn-ghost" id="cancelSettings">キャンセル</button>
+      <button class="btn btn-primary" id="saveSettings">保存</button>
+    </div>
+  </div></div>`;
 }
 
 function statusLabel(s){ return s==='reading' ? '読書中' : s==='done' ? '読了' : '未読'; }
@@ -295,6 +311,7 @@ function renderList(){
     <main>
       <div class="toolbar">
         <div class="search-box"><span>🔎</span><input id="searchInput" type="text" placeholder="書名・著者で検索" value="${esc(state.search)}"></div>
+        <button class="icon-btn" id="openSettingsBtn" title="AI要約の設定">⚙️</button>
         <select id="filterStatus" class="filter-select">
           <option value="all" ${state.filterStatus==='all'?'selected':''}>すべて</option>
           <option value="unread" ${state.filterStatus==='unread'?'selected':''}>未読</option>
@@ -315,6 +332,8 @@ function attachListEvents(){
   if(fs) fs.addEventListener('change', e=>{ state.filterStatus = e.target.value; render(); });
   const ob = document.getElementById('openAddBtn');
   if(ob) ob.addEventListener('click', openAdd);
+  const stb = document.getElementById('openSettingsBtn');
+  if(stb) stb.addEventListener('click', ()=>{ state.settingsOpen = true; render(); });
   document.querySelectorAll('.book-card').forEach(el=> el.addEventListener('click', ()=> openDetail(el.dataset.id)));
 }
 function renderListOnly(){
@@ -394,15 +413,93 @@ function renderDetail(){
         <div class="ai-card">
           <p>${b.description ? esc(b.description) : '概要情報はありません。'}</p>
           ${b.source ? `<div class="ai-note">出典: ${esc(b.source)}</div>` : ''}
-          <div class="links">
-            <a href="https://www.google.com/search?q=${q}+レビュー" target="_blank" rel="noopener">🔍 Googleでレビューを検索</a>
-            <a href="https://bookmeter.com/search?keyword=${q}" target="_blank" rel="noopener">📖 読書メーターで探す</a>
-          </div>
-          <div class="ai-note">※ 評判・レビューはAI要約ではなく外部サイトへのリンクです。内容は各サイトでご確認ください。</div>
         </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label">AIによる内容整理</div>
+        ${renderAISummaryBlock(b, q)}
       </div>
     </div>
   </div>`;
+}
+
+function renderAISummaryBlock(b, q){
+  const proxyUrl = getProxyUrl();
+  if(state.aiResearching){
+    return `<div class="ai-card"><div class="spinner-line"><div class="spinner"></div>AIがWeb検索して整理しています…</div></div>`;
+  }
+  if(b.aiSummary){
+    const s = b.aiSummary;
+    const overviewLi = (s.overview||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+    const tocLi = (s.toc||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+    const receptionLi = (s.reception||[]).map(x=>`<li>${esc(x)}</li>`).join('');
+    const srcs = (s.sources||[]).filter(x=>x && safeHref(x.url))
+      .map(x=>`<div><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)}</a></div>`).join('');
+    return `
+      <div class="ai-card"><h3>📖 あらすじ・概要</h3><ul>${overviewLi || '<li>情報なし</li>'}</ul></div>
+      ${tocLi ? `<div class="ai-card"><h3>🗂️ 目次・構成</h3><ul>${tocLi}</ul></div>` : ''}
+      <div class="ai-card">
+        <h3>💬 評判・レビューの傾向</h3>
+        <ul>${receptionLi || '<li>情報なし</li>'}</ul>
+        ${srcs ? `<div class="src" style="margin-top:10px;font-size:12px;color:var(--ink-sub);"><b>参照元:</b><br>${srcs}</div>` : ''}
+        <div class="ai-note">AIによるWeb検索結果の要約です。内容の正確性は元記事でご確認ください。</div>
+      </div>
+      <button class="btn btn-outline btn-block" id="researchBtn" style="margin-top:8px;">🔍 整理しなおす</button>
+      <div class="links" style="margin-top:10px;">
+        <a href="https://www.google.com/search?q=${q}+レビュー" target="_blank" rel="noopener">🔍 Googleでレビューを検索</a>
+        <a href="https://bookmeter.com/search?keyword=${q}" target="_blank" rel="noopener">📖 読書メーターで探す</a>
+      </div>
+    `;
+  }
+  if(!proxyUrl){
+    return `<div class="ai-note">AI要約を使うには、一覧画面の⚙️から接続先(Workerのアドレス)を設定してください。
+      <div class="links" style="margin-top:10px;">
+        <a href="https://www.google.com/search?q=${q}+レビュー" target="_blank" rel="noopener">🔍 Googleでレビューを検索</a>
+        <a href="https://bookmeter.com/search?keyword=${q}" target="_blank" rel="noopener">📖 読書メーターで探す</a>
+      </div>
+    </div>`;
+  }
+  return `<button class="btn btn-outline btn-block" id="researchBtn">🔍 AIで内容を整理する</button>
+    <div class="links" style="margin-top:10px;">
+      <a href="https://www.google.com/search?q=${q}+レビュー" target="_blank" rel="noopener">🔍 Googleでレビューを検索</a>
+      <a href="https://bookmeter.com/search?keyword=${q}" target="_blank" rel="noopener">📖 読書メーターで探す</a>
+    </div>`;
+}
+
+function getProxyUrl(){
+  try{ return localStorage.getItem('proxyUrl') || ''; }catch(e){ return ''; }
+}
+function setProxyUrl(v){
+  try{ localStorage.setItem('proxyUrl', v); }catch(e){}
+}
+
+async function runAISummary(){
+  const b = booksCache.find(x=>x.id===state.selectedId);
+  const proxyUrl = getProxyUrl();
+  if(!b || !proxyUrl) return;
+  state.aiResearching = true; render();
+  try{
+    const r = await fetch(proxyUrl, {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ title:b.title, author:b.author, publisher:b.publisher, isbn:b.isbn })
+    });
+    if(!r.ok){
+      const errBody = await r.json().catch(()=>({}));
+      throw new Error(errBody.error || ('HTTP ' + r.status));
+    }
+    const data = await r.json();
+    b.aiSummary = data;
+    await dbPut('books', b);
+    await refreshBooks();
+    showToast('内容を整理しました');
+  }catch(err){
+    showToast('整理に失敗しました: ' + (err && err.message ? err.message : '不明なエラー'));
+  } finally {
+    state.aiResearching = false;
+    render();
+  }
 }
 
 function attachDetailEvents(){
@@ -432,6 +529,9 @@ function attachDetailEvents(){
   });
   const memo = document.getElementById('memoInput');
   if(memo){ let t=null; memo.addEventListener('input', e=>{ clearTimeout(t); t=setTimeout(async ()=>{ const b=booksCache.find(x=>x.id===state.selectedId); if(!b)return; b.memo=e.target.value; await dbPut('books',b); await refreshBooks(); }, 500); }); }
+
+  const researchBtn = document.getElementById('researchBtn');
+  if(researchBtn) researchBtn.addEventListener('click', runAISummary);
 }
 
 function renderConfirmModal(){
@@ -448,6 +548,16 @@ function attachModalEvents(){
     await dbDelete('books', id);
     state.confirmDeleteId = null; state.view='list'; state.selectedId=null;
     await refreshBooks(); render(); showToast('削除しました');
+  });
+  const cancelSettings = document.getElementById('cancelSettings');
+  if(cancelSettings) cancelSettings.addEventListener('click', ()=>{ state.settingsOpen=false; render(); });
+  const saveSettings = document.getElementById('saveSettings');
+  if(saveSettings) saveSettings.addEventListener('click', ()=>{
+    const v = document.getElementById('proxyUrlInput').value.trim();
+    setProxyUrl(v);
+    state.settingsOpen = false;
+    render();
+    showToast(v ? 'AI要約を設定しました' : 'AI要約をオフにしました');
   });
 }
 
