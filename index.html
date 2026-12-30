@@ -2,9 +2,12 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>読書トラッカー</title>
-<meta name="claude:search" content="写真を撮って本を登録する読書管理アプリ。表紙やISBNバーコードの写真からAIが書名・著者を読み取り、Web検索であらすじ・目次・評判を整理して保存する。読書ステータス(未読/読書中/読了)・評価・メモを管理できる個人の電子書棚、読書記録ノート。">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="読書トラッカー">
+<link rel="manifest" href="manifest.json">
 <style>
   :root{
     --blue-900:#0d2b4e;
@@ -13,7 +16,6 @@
     --blue-500:#1e88e5;
     --blue-300:#64b5f6;
     --blue-100:#e3f2fd;
-    --blue-050:#f2f8fd;
     --bg:#f4f8fc;
     --ink:#0f2438;
     --ink-sub:#4a6a86;
@@ -33,148 +35,92 @@
   header.top{
     background:linear-gradient(135deg,var(--blue-900),var(--blue-600));
     color:#fff;
-    padding:18px 16px 16px;
+    padding:calc(18px + env(safe-area-inset-top)) 16px 16px;
     position:sticky;top:0;z-index:10;
     box-shadow:0 2px 10px rgba(13,43,78,0.25);
   }
   header.top h1{margin:0;font-size:19px;font-weight:700;letter-spacing:.02em;}
   header.top .sub{font-size:12px;opacity:.85;margin-top:2px;}
   .stats-row{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;}
-  .stat-pill{
-    background:rgba(255,255,255,0.14);
-    border:1px solid rgba(255,255,255,0.25);
-    border-radius:999px;
-    padding:5px 12px;
-    font-size:12px;
-  }
+  .stat-pill{background:rgba(255,255,255,0.14);border:1px solid rgba(255,255,255,0.25);border-radius:999px;padding:5px 12px;font-size:12px;}
   .stat-pill b{font-size:14px;margin-right:3px;}
   main{max-width:640px;margin:0 auto;padding:14px 14px 0;}
   .toolbar{display:flex;gap:8px;margin-bottom:12px;align-items:center;}
-  .search-box{
-    flex:1;display:flex;align-items:center;background:#fff;border:1px solid var(--line);
-    border-radius:999px;padding:8px 14px;gap:6px;
-  }
-  .search-box input{
-    border:none;outline:none;flex:1;font-size:14px;font-family:inherit;background:transparent;color:var(--ink);
-  }
-  select.filter-select{
-    border:1px solid var(--line);background:#fff;color:var(--blue-700);
-    border-radius:999px;padding:8px 12px;font-size:13px;font-family:inherit;font-weight:600;
-  }
-  .btn{
-    border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;
-    cursor:pointer;font-family:inherit;transition:transform .05s ease;
-  }
+  .search-box{flex:1;display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 14px;gap:6px;}
+  .search-box input{border:none;outline:none;flex:1;font-size:14px;font-family:inherit;background:transparent;color:var(--ink);}
+  select.filter-select{border:1px solid var(--line);background:#fff;color:var(--blue-700);border-radius:999px;padding:8px 12px;font-size:13px;font-family:inherit;font-weight:600;}
+  .btn{border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .05s ease;}
   .btn:active{transform:scale(0.97);}
   .btn-primary{background:var(--blue-600);color:#fff;}
   .btn-primary:disabled{background:#9fb8cc;cursor:not-allowed;}
   .btn-outline{background:#fff;color:var(--blue-700);border:1.5px solid var(--blue-300);}
   .btn-ghost{background:transparent;color:var(--blue-700);}
   .btn-danger-outline{background:#fff;color:var(--danger);border:1.5px solid #eab3b3;}
-  .fab{
-    position:fixed;right:20px;bottom:24px;
-    background:var(--blue-600);color:#fff;border:none;border-radius:999px;
-    padding:14px 20px;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(21,101,192,.4);
-    display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;z-index:20;
-  }
+  .btn-block{width:100%;}
+  .fab{position:fixed;right:20px;bottom:calc(24px + env(safe-area-inset-bottom));background:var(--blue-600);color:#fff;border:none;border-radius:999px;padding:14px 20px;font-size:14px;font-weight:700;box-shadow:0 6px 18px rgba(21,101,192,.4);display:flex;align-items:center;gap:6px;cursor:pointer;font-family:inherit;z-index:20;}
   .book-grid{display:flex;flex-direction:column;gap:10px;}
-  .book-card{
-    display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
-    padding:10px;cursor:pointer;
-  }
-  .book-cover{
-    width:56px;height:80px;border-radius:6px;background:var(--blue-100);
-    display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
-    color:var(--blue-500);font-size:22px;
-  }
+  .book-card{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:10px;cursor:pointer;}
+  .book-cover{width:56px;height:80px;border-radius:6px;background:var(--blue-100);display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;color:var(--blue-500);font-size:22px;}
   .book-cover img{width:100%;height:100%;object-fit:cover;}
   .book-info{flex:1;min-width:0;}
-  .book-title{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35;
-    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+  .book-title{font-size:14.5px;font-weight:700;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .book-author{font-size:12.5px;color:var(--ink-sub);margin-top:3px;}
-  .badge{
-    display:inline-block;margin-top:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;
-  }
+  .badge{display:inline-block;margin-top:6px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;}
   .badge.unread{background:#eef1f5;color:#5a6b7a;}
   .badge.reading{background:var(--blue-100);color:var(--blue-700);}
   .badge.done{background:#e3f6ea;color:#1e7a46;}
   .empty-state{text-align:center;color:var(--ink-sub);padding:60px 20px;font-size:14px;line-height:1.7;}
   .empty-state .big{font-size:40px;margin-bottom:8px;}
-
-  .overlay{
-    position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;
-  }
-  .overlay-header{
-    display:flex;align-items:center;gap:10px;padding:14px 16px;background:#fff;border-bottom:1px solid var(--line);
-    position:sticky;top:0;
-  }
+  .overlay{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;}
+  .overlay-header{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;}
   .overlay-header h2{font-size:16px;margin:0;flex:1;color:var(--ink);}
   .icon-btn{background:none;border:none;font-size:20px;color:var(--blue-700);cursor:pointer;padding:4px 8px;font-family:inherit;}
   .overlay-body{padding:16px;max-width:640px;margin:0 auto;}
-
-  .detail-cover{width:120px;height:170px;border-radius:10px;background:var(--blue-100);margin:0 auto 14px;
-    display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--blue-500);font-size:40px;}
+  .detail-cover{width:120px;height:170px;border-radius:10px;background:var(--blue-100);margin:0 auto 14px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--blue-500);font-size:40px;}
   .detail-cover img{width:100%;height:100%;object-fit:cover;}
   .detail-title{font-size:18px;font-weight:700;text-align:center;line-height:1.4;}
   .detail-author{font-size:13.5px;color:var(--ink-sub);text-align:center;margin-top:4px;}
-
   .field-group{margin-top:18px;}
   .field-label{font-size:12px;font-weight:700;color:var(--blue-700);margin-bottom:6px;letter-spacing:.03em;}
   .status-tabs{display:flex;gap:8px;}
-  .status-tab{
-    flex:1;text-align:center;padding:9px 0;border-radius:999px;border:1.5px solid var(--line);
-    background:#fff;font-size:13px;font-weight:700;color:var(--ink-sub);cursor:pointer;font-family:inherit;
-  }
+  .status-tab{flex:1;text-align:center;padding:9px 0;border-radius:999px;border:1.5px solid var(--line);background:#fff;font-size:13px;font-weight:700;color:var(--ink-sub);cursor:pointer;font-family:inherit;}
   .status-tab.active.unread{background:#eef1f5;color:#44525e;border-color:#c6cdd3;}
   .status-tab.active.reading{background:var(--blue-500);color:#fff;border-color:var(--blue-500);}
   .status-tab.active.done{background:#2e9e60;color:#fff;border-color:#2e9e60;}
-
   .date-row{display:flex;gap:10px;}
   .date-field{flex:1;}
-  input[type="date"],textarea,input[type="text"]{
-    width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;
-    font-family:inherit;color:var(--ink);background:#fff;
-  }
+  input[type="date"],textarea,input[type="text"]{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff;}
   textarea{resize:vertical;min-height:70px;}
   .stars{display:flex;gap:4px;font-size:26px;}
   .star{cursor:pointer;color:#dfe6ec;}
   .star.on{color:#f5a623;}
-
-  .ai-card{
-    background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:10px;
-  }
+  .ai-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:10px;}
   .ai-card h3{margin:0 0 8px;font-size:13.5px;color:var(--blue-700);}
-  .ai-card ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.7;}
-  .ai-card .src{margin-top:10px;font-size:12px;color:var(--ink-sub);}
-  .ai-card .src a{color:var(--blue-600);text-decoration:none;word-break:break-all;}
+  .ai-card p{margin:0;font-size:13.5px;line-height:1.7;}
+  .ai-card .links{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
+  .ai-card .links a{color:var(--blue-600);text-decoration:none;font-size:13px;}
   .ai-note{font-size:12px;color:var(--ink-sub);margin-top:8px;line-height:1.6;}
   .spinner-line{display:flex;align-items:center;gap:8px;color:var(--ink-sub);font-size:13px;}
-  .spinner{width:16px;height:16px;border:2.5px solid var(--blue-100);border-top-color:var(--blue-600);
-    border-radius:50%;animation:spin .8s linear infinite;}
+  .spinner{width:16px;height:16px;border:2.5px solid var(--blue-100);border-top-color:var(--blue-600);border-radius:50%;animation:spin .8s linear infinite;}
   @keyframes spin{to{transform:rotate(360deg);}}
-
-  .add-step{display:flex;flex-direction:column;gap:16px;}
-  .capture-box{
-    border:2px dashed var(--blue-300);border-radius:var(--radius);padding:30px 16px;text-align:center;
-    background:#fff;color:var(--blue-700);cursor:pointer;
-  }
-  .capture-box .big{font-size:34px;}
-  .preview-img{width:100%;max-height:320px;object-fit:contain;border-radius:10px;background:#eef3f8;}
+  .add-step{display:flex;flex-direction:column;gap:14px;}
+  .scan-wrap{position:relative;border-radius:var(--radius);overflow:hidden;background:#000;}
+  #scanVideo{width:100%;display:block;max-height:320px;background:#000;}
+  .scan-guide{position:absolute;left:10%;right:10%;top:38%;height:24%;border:3px solid #ffffffaa;border-radius:8px;pointer-events:none;}
+  .scan-hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;color:#fff;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.6);}
+  .choice-grid{display:flex;flex-direction:column;gap:10px;}
+  .choice-card{background:#fff;border:1.5px solid var(--line);border-radius:var(--radius);padding:18px;text-align:center;cursor:pointer;}
+  .choice-card .big{font-size:30px;margin-bottom:6px;}
+  .choice-card .label{font-weight:700;font-size:14.5px;color:var(--ink);}
+  .choice-card .desc{font-size:12px;color:var(--ink-sub);margin-top:4px;}
   .extract-form .row{margin-bottom:12px;}
   .extract-form label{display:block;font-size:12px;font-weight:700;color:var(--blue-700);margin-bottom:4px;}
   .conf-note{font-size:11.5px;color:var(--ink-sub);margin-top:4px;}
-
-  .modal-backdrop{position:fixed;inset:0;background:rgba(10,30,50,0.45);z-index:50;
-    display:flex;align-items:center;justify-content:center;padding:20px;}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(10,30,50,0.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;}
   .modal-box{background:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%;}
   .modal-box p{font-size:14px;color:var(--ink);line-height:1.6;margin:0 0 16px;}
   .modal-actions{display:flex;gap:8px;justify-content:flex-end;}
-
-  .toast{
-    position:fixed;left:50%;bottom:90px;transform:translateX(-50%);
-    background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:60;
-    box-shadow:0 4px 14px rgba(0,0,0,.25);
-  }
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:13px;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.25);max-width:85%;text-align:center;}
   a{color:var(--blue-600);}
   .num-neg{color:#d32f2f;}
 </style>
@@ -182,7 +128,8 @@
 <body>
 <div id="app"></div>
 
-<script type="module">
+<script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
 /* ---------- 数値フォーマット ---------- */
 function fmtInt(n){
   const neg = n < 0;
@@ -199,7 +146,6 @@ function openDB(){
     req.onupgradeneeded = ()=>{
       const db = req.result;
       if(!db.objectStoreNames.contains('books')) db.createObjectStore('books',{keyPath:'id'});
-      if(!db.objectStoreNames.contains('images')) db.createObjectStore('images',{keyPath:'id'});
     };
     req.onsuccess = ()=>resolve(req.result);
     req.onerror = ()=>reject(req.error);
@@ -207,7 +153,6 @@ function openDB(){
 }
 let dbPromise = null;
 function getDB(){ if(!dbPromise) dbPromise = openDB().catch(e=>{dbPromise=null; throw e;}); return dbPromise; }
-
 async function dbPut(store, value){
   const db = await getDB();
   return new Promise((resolve,reject)=>{
@@ -235,110 +180,90 @@ async function dbGetAll(store){
     req.onerror = ()=>reject(req.error);
   });
 }
-async function dbGet(store, id){
-  const db = await getDB();
-  return new Promise((resolve,reject)=>{
-    const tx = db.transaction(store,'readonly');
-    const req = tx.objectStore(store).get(id);
-    req.onsuccess = ()=>resolve(req.result);
-    req.onerror = ()=>reject(req.error);
-  });
-}
-
-const imageURLCache = new Map();
-async function getImageURL(id){
-  if(!id) return null;
-  if(imageURLCache.has(id)) return imageURLCache.get(id);
-  try{
-    const rec = await dbGet('images', id);
-    if(!rec || !rec.blob) return null;
-    const url = URL.createObjectURL(rec.blob);
-    imageURLCache.set(id, url);
-    return url;
-  }catch(e){ return null; }
-}
 
 function newId(){ return 'b_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8); }
-function esc(s){
-  return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-}
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function safeHref(u){ return (typeof u==='string' && /^https?:\/\//.test(u)) ? u : null; }
 function todayStr(){ return new Date().toISOString().slice(0,10); }
 
-/* ---------- Claude capabilities ---------- */
-let sampleNS = null;
-let sampleLimits = { images:false, webSearch:false };
-async function initSample(){
+/* ---------- 書誌情報API(openBD -> Google Books の順でフォールバック) ---------- */
+async function lookupByISBN(isbn){
   try{
-    sampleNS = await claude.use('sample');
-    if(sampleNS){
-      try{ sampleLimits = await sampleNS.limits(); }catch(e){ sampleLimits = {images:false, webSearch:false}; }
+    const r = await fetch(`https://api.openbd.jp/v1/get?isbn=${encodeURIComponent(isbn)}`);
+    if(r.ok){
+      const data = await r.json();
+      const rec = data && data[0];
+      if(rec && rec.summary){
+        const s = rec.summary;
+        let description = '';
+        try{
+          const texts = rec.onix && rec.onix.CollateralDetail && rec.onix.CollateralDetail.TextContent;
+          if(Array.isArray(texts) && texts[0] && texts[0].Text) description = texts[0].Text;
+        }catch(e){}
+        return {
+          title: s.title || '', author: s.author || '', publisher: s.publisher || '',
+          isbn: s.isbn || isbn, cover: s.cover || '', description, source:'openBD'
+        };
+      }
     }
-  }catch(e){ sampleNS = null; }
-  render();
+  }catch(e){ /* fall through */ }
+  try{
+    const r = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${encodeURIComponent(isbn)}`);
+    if(r.ok){
+      const data = await r.json();
+      const item = data && data.items && data.items[0];
+      if(item && item.volumeInfo){
+        const v = item.volumeInfo;
+        return {
+          title: v.title || '', author: (v.authors||[]).join(', '), publisher: v.publisher || '',
+          isbn, cover: (v.imageLinks && (v.imageLinks.thumbnail||v.imageLinks.smallThumbnail)) || '',
+          description: v.description || '', source:'Google Books'
+        };
+      }
+    }
+  }catch(e){ /* fall through */ }
+  return null;
 }
 
 /* ---------- state ---------- */
 const state = {
-  view: 'list',          // list | detail | add
-  selectedId: null,
-  search: '',
-  filterStatus: 'all',
-  addStep: 'capture',    // capture | extracting | review | saved
-  addDraft: null,        // {imageId, title, author, publisher, isbn, confidence}
-  pendingImageBlob: null,
-  confirmDeleteId: null,
-  toastMsg: null,
+  view: 'list', selectedId: null, search: '', filterStatus: 'all',
+  addStep: 'choice', // choice | scanning | looking | review
+  addDraft: null, confirmDeleteId: null, toastMsg: null,
+  scanError: null,
 };
 let booksCache = [];
+let codeReader = null;
 
 async function refreshBooks(){
   booksCache = await dbGetAll('books');
   booksCache.sort((a,b)=> (b.addedAt||'').localeCompare(a.addedAt||''));
 }
-
 function showToast(msg){
-  state.toastMsg = msg;
-  render();
-  setTimeout(()=>{ state.toastMsg = null; render(); }, 2200);
+  state.toastMsg = msg; render();
+  setTimeout(()=>{ state.toastMsg = null; render(); }, 2400);
 }
-
-/* ---------- hot reload (view/selection only; data lives in IndexedDB) ---------- */
-const hot = (typeof claude!=='undefined' && claude.hot) ? claude.hot : null;
 
 /* ================= RENDER ================= */
 const app = document.getElementById('app');
-
 function render(){
   let html = '';
-  if(state.view === 'add'){
-    html = renderAdd();
-  } else if(state.view === 'detail'){
-    html = renderDetail();
-  } else {
-    html = renderList();
-  }
+  if(state.view === 'add') html = renderAdd();
+  else if(state.view === 'detail') html = renderDetail();
+  else html = renderList();
   if(state.toastMsg) html += `<div class="toast">${esc(state.toastMsg)}</div>`;
   if(state.confirmDeleteId) html += renderConfirmModal();
   app.innerHTML = html;
-  attachListEvents();
-  attachDetailEvents();
-  attachAddEvents();
-  attachModalEvents();
-  hydrateImages();
+  attachListEvents(); attachDetailEvents(); attachAddEvents(); attachModalEvents();
 }
 
-function statusLabel(s){
-  return s==='reading' ? '読書中' : s==='done' ? '読了' : '未読';
-}
-function statusBadgeClass(s){
-  return s==='reading' ? 'reading' : s==='done' ? 'done' : 'unread';
-}
+function statusLabel(s){ return s==='reading' ? '読書中' : s==='done' ? '読了' : '未読'; }
+function statusBadgeClass(s){ return s==='reading' ? 'reading' : s==='done' ? 'done' : 'unread'; }
 
 function renderList(){
   const total = booksCache.length;
   const reading = booksCache.filter(b=>b.status==='reading').length;
   const done = booksCache.filter(b=>b.status==='done').length;
-
   let list = booksCache.filter(b=>{
     if(state.filterStatus!=='all' && b.status!==state.filterStatus) return false;
     if(state.search){
@@ -348,22 +273,19 @@ function renderList(){
     }
     return true;
   });
-
   const items = list.length ? list.map(b=>`
     <div class="book-card" data-id="${esc(b.id)}">
-      <div class="book-cover" data-cover="${esc(b.coverImageId||'')}">📘</div>
+      <div class="book-cover">${safeHref(b.cover) ? `<img src="${esc(b.cover)}" alt="表紙">` : '📘'}</div>
       <div class="book-info">
         <div class="book-title">${esc(b.title || '(タイトル未設定)')}</div>
         <div class="book-author">${esc(b.author || '著者不明')}</div>
         <span class="badge ${statusBadgeClass(b.status)}">${statusLabel(b.status)}</span>
       </div>
-    </div>
-  `).join('') : `<div class="empty-state"><div class="big">📚</div>${total===0 ? '本がまだ登録されていません。<br>右下のボタンから写真を撮って登録しましょう。' : '条件に一致する本がありません。'}</div>`;
-
+    </div>`).join('') : `<div class="empty-state"><div class="big">📚</div>${total===0 ? '本がまだ登録されていません。<br>右下のボタンから登録しましょう。' : '条件に一致する本がありません。'}</div>`;
   return `
     <header class="top">
       <h1>読書トラッカー</h1>
-      <div class="sub">写真から登録・AIが内容を整理する書棚</div>
+      <div class="sub">バーコードスキャンで登録・書誌情報を整理する書棚</div>
       <div class="stats-row">
         <div class="stat-pill"><b>${fmtInt(total)}</b>冊</div>
         <div class="stat-pill"><b>${fmtInt(reading)}</b>読書中</div>
@@ -372,10 +294,7 @@ function renderList(){
     </header>
     <main>
       <div class="toolbar">
-        <div class="search-box">
-          <span>🔎</span>
-          <input id="searchInput" type="text" placeholder="書名・著者で検索" value="${esc(state.search)}">
-        </div>
+        <div class="search-box"><span>🔎</span><input id="searchInput" type="text" placeholder="書名・著者で検索" value="${esc(state.search)}"></div>
         <select id="filterStatus" class="filter-select">
           <option value="all" ${state.filterStatus==='all'?'selected':''}>すべて</option>
           <option value="unread" ${state.filterStatus==='unread'?'selected':''}>未読</option>
@@ -385,7 +304,7 @@ function renderList(){
       </div>
       <div class="book-grid">${items}</div>
     </main>
-    <button class="fab" id="openAddBtn">📷 本を追加</button>
+    <button class="fab" id="openAddBtn">➕ 本を追加</button>
   `;
 }
 
@@ -395,13 +314,9 @@ function attachListEvents(){
   const fs = document.getElementById('filterStatus');
   if(fs) fs.addEventListener('change', e=>{ state.filterStatus = e.target.value; render(); });
   const ob = document.getElementById('openAddBtn');
-  if(ob) ob.addEventListener('click', ()=>{ openAdd(); });
-  document.querySelectorAll('.book-card').forEach(el=>{
-    el.addEventListener('click', ()=>{ openDetail(el.dataset.id); });
-  });
+  if(ob) ob.addEventListener('click', openAdd);
+  document.querySelectorAll('.book-card').forEach(el=> el.addEventListener('click', ()=> openDetail(el.dataset.id)));
 }
-
-// lightweight re-render for search typing (keep focus)
 function renderListOnly(){
   if(state.view!=='list') return render();
   const grid = app.querySelector('.book-grid');
@@ -417,68 +332,23 @@ function renderListOnly(){
   });
   grid.innerHTML = list.length ? list.map(b=>`
     <div class="book-card" data-id="${esc(b.id)}">
-      <div class="book-cover" data-cover="${esc(b.coverImageId||'')}">📘</div>
+      <div class="book-cover">${safeHref(b.cover) ? `<img src="${esc(b.cover)}" alt="表紙">` : '📘'}</div>
       <div class="book-info">
         <div class="book-title">${esc(b.title || '(タイトル未設定)')}</div>
         <div class="book-author">${esc(b.author || '著者不明')}</div>
         <span class="badge ${statusBadgeClass(b.status)}">${statusLabel(b.status)}</span>
       </div>
-    </div>
-  `).join('') : `<div class="empty-state"><div class="big">📚</div>条件に一致する本がありません。</div>`;
-  grid.querySelectorAll('.book-card').forEach(el=>{
-    el.addEventListener('click', ()=>{ openDetail(el.dataset.id); });
-  });
-  hydrateImages();
+    </div>`).join('') : `<div class="empty-state"><div class="big">📚</div>条件に一致する本がありません。</div>`;
+  grid.querySelectorAll('.book-card').forEach(el=> el.addEventListener('click', ()=> openDetail(el.dataset.id)));
 }
 
-function openDetail(id){
-  state.selectedId = id;
-  state.view = 'detail';
-  saveHot();
-  render();
-}
-function closeDetail(){
-  state.view = 'list';
-  state.selectedId = null;
-  saveHot();
-  render();
-}
+function openDetail(id){ state.selectedId = id; state.view = 'detail'; render(); }
+function closeDetail(){ state.view = 'list'; state.selectedId = null; render(); }
 
 function renderDetail(){
   const b = booksCache.find(x=>x.id===state.selectedId);
-  if(!b){
-    return `<div class="overlay"><div class="overlay-header"><button class="icon-btn" id="backBtn">←</button><h2>本が見つかりません</h2></div></div>`;
-  }
-  const summary = b.summary || null;
-  const aiAvailable = !!sampleNS;
-  const canSearch = aiAvailable && sampleLimits.webSearch;
-
-  let summaryBlock = '';
-  if(state.detailResearching){
-    summaryBlock = `<div class="ai-card"><div class="spinner-line"><div class="spinner"></div>Web検索中です…</div></div>`;
-  } else if(summary){
-    const overviewLi = (summary.overview||[]).map(s=>`<li>${esc(s)}</li>`).join('');
-    const receptionLi = (summary.reception||[]).map(s=>`<li>${esc(s)}</li>`).join('');
-    const tocLi = (summary.toc||[]).map(s=>`<li>${esc(s)}</li>`).join('');
-    const srcs = (summary.sources||[]).filter(s=>s && s.url && /^https?:\/\//.test(s.url))
-      .map(s=>`<div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title||s.url)}</a></div>`).join('');
-    summaryBlock = `
-      <div class="ai-card">
-        <h3>📖 あらすじ・概要</h3>
-        <ul>${overviewLi || '<li>情報なし</li>'}</ul>
-      </div>
-      ${tocLi ? `<div class="ai-card"><h3>🗂️ 目次・構成</h3><ul>${tocLi}</ul></div>` : ''}
-      <div class="ai-card">
-        <h3>💬 評判・レビューの傾向</h3>
-        <ul>${receptionLi || '<li>情報なし</li>'}</ul>
-        ${srcs ? `<div class="src"><b>参照元:</b><br>${srcs}</div>` : ''}
-        <div class="ai-note">AIによるWeb検索結果の要約です。内容の正確性は元記事でご確認ください。</div>
-      </div>
-    `;
-  } else {
-    summaryBlock = `<div class="ai-note">「AIで内容を整理」を押すと、Web検索であらすじ・目次・評判をまとめます。</div>`;
-  }
-
+  if(!b) return `<div class="overlay"><div class="overlay-header"><button class="icon-btn" id="backBtn">←</button><h2>本が見つかりません</h2></div></div>`;
+  const q = encodeURIComponent(`${b.title||''} ${b.author||''}`.trim());
   return `
   <div class="overlay">
     <div class="overlay-header">
@@ -487,7 +357,7 @@ function renderDetail(){
       <button class="icon-btn" id="deleteBtn" title="削除">🗑️</button>
     </div>
     <div class="overlay-body">
-      <div class="detail-cover" data-cover="${esc(b.coverImageId||'')}">📘</div>
+      <div class="detail-cover">${safeHref(b.cover) ? `<img src="${esc(b.cover)}" alt="表紙">` : '📘'}</div>
       <div class="detail-title">${esc(b.title || '(タイトル未設定)')}</div>
       <div class="detail-author">${esc(b.author || '著者不明')}${b.publisher ? ' / ' + esc(b.publisher) : ''}</div>
       ${b.isbn ? `<div class="detail-author">ISBN: ${esc(b.isbn)}</div>` : ''}
@@ -504,22 +374,14 @@ function renderDetail(){
       <div class="field-group">
         <div class="field-label">期間</div>
         <div class="date-row">
-          <div class="date-field">
-            <div style="font-size:11px;color:var(--ink-sub);margin-bottom:3px;">開始日</div>
-            <input type="date" id="startedAt" value="${esc(b.startedAt||'')}">
-          </div>
-          <div class="date-field">
-            <div style="font-size:11px;color:var(--ink-sub);margin-bottom:3px;">読了日</div>
-            <input type="date" id="finishedAt" value="${esc(b.finishedAt||'')}">
-          </div>
+          <div class="date-field"><div style="font-size:11px;color:var(--ink-sub);margin-bottom:3px;">開始日</div><input type="date" id="startedAt" value="${esc(b.startedAt||'')}"></div>
+          <div class="date-field"><div style="font-size:11px;color:var(--ink-sub);margin-bottom:3px;">読了日</div><input type="date" id="finishedAt" value="${esc(b.finishedAt||'')}"></div>
         </div>
       </div>
 
       <div class="field-group">
         <div class="field-label">評価</div>
-        <div class="stars" id="starBox">
-          ${[1,2,3,4,5].map(n=>`<span class="star ${n<=(b.rating||0)?'on':''}" data-n="${n}">★</span>`).join('')}
-        </div>
+        <div class="stars">${[1,2,3,4,5].map(n=>`<span class="star ${n<=(b.rating||0)?'on':''}" data-n="${n}">★</span>`).join('')}</div>
       </div>
 
       <div class="field-group">
@@ -528,47 +390,38 @@ function renderDetail(){
       </div>
 
       <div class="field-group">
-        <div class="field-label">AIによる内容整理</div>
-        ${canSearch ? `<button class="btn btn-outline" id="researchBtn" ${state.detailResearching?'disabled':''}>🔍 AIで内容を整理${summary?'しなおす':''}</button>`
-          : `<div class="ai-note">このビューではWeb検索機能が利用できません。</div>`}
-        ${summaryBlock}
+        <div class="field-label">書誌情報(概要)</div>
+        <div class="ai-card">
+          <p>${b.description ? esc(b.description) : '概要情報はありません。'}</p>
+          ${b.source ? `<div class="ai-note">出典: ${esc(b.source)}</div>` : ''}
+          <div class="links">
+            <a href="https://www.google.com/search?q=${q}+レビュー" target="_blank" rel="noopener">🔍 Googleでレビューを検索</a>
+            <a href="https://bookmeter.com/search?keyword=${q}" target="_blank" rel="noopener">📖 読書メーターで探す</a>
+          </div>
+          <div class="ai-note">※ 評判・レビューはAI要約ではなく外部サイトへのリンクです。内容は各サイトでご確認ください。</div>
+        </div>
       </div>
     </div>
-  </div>
-  `;
+  </div>`;
 }
 
 function attachDetailEvents(){
   if(state.view!=='detail') return;
-  const back = document.getElementById('backBtn');
-  if(back) back.addEventListener('click', closeDetail);
-  const del = document.getElementById('deleteBtn');
-  if(del) del.addEventListener('click', ()=>{ state.confirmDeleteId = state.selectedId; render(); });
-
+  const back = document.getElementById('backBtn'); if(back) back.addEventListener('click', closeDetail);
+  const del = document.getElementById('deleteBtn'); if(del) del.addEventListener('click', ()=>{ state.confirmDeleteId = state.selectedId; render(); });
   document.querySelectorAll('.status-tab').forEach(el=>{
     el.addEventListener('click', async ()=>{
-      const b = booksCache.find(x=>x.id===state.selectedId);
-      if(!b) return;
+      const b = booksCache.find(x=>x.id===state.selectedId); if(!b) return;
       b.status = el.dataset.status;
       if(b.status==='reading' && !b.startedAt) b.startedAt = todayStr();
       if(b.status==='done' && !b.finishedAt) b.finishedAt = todayStr();
-      await dbPut('books', b);
-      await refreshBooks();
-      render();
+      await dbPut('books', b); await refreshBooks(); render();
     });
   });
-
   const startedAt = document.getElementById('startedAt');
-  if(startedAt) startedAt.addEventListener('change', async e=>{
-    const b = booksCache.find(x=>x.id===state.selectedId); if(!b) return;
-    b.startedAt = e.target.value; await dbPut('books', b); await refreshBooks();
-  });
+  if(startedAt) startedAt.addEventListener('change', async e=>{ const b=booksCache.find(x=>x.id===state.selectedId); if(!b)return; b.startedAt=e.target.value; await dbPut('books',b); await refreshBooks(); });
   const finishedAt = document.getElementById('finishedAt');
-  if(finishedAt) finishedAt.addEventListener('change', async e=>{
-    const b = booksCache.find(x=>x.id===state.selectedId); if(!b) return;
-    b.finishedAt = e.target.value; await dbPut('books', b); await refreshBooks();
-  });
-
+  if(finishedAt) finishedAt.addEventListener('change', async e=>{ const b=booksCache.find(x=>x.id===state.selectedId); if(!b)return; b.finishedAt=e.target.value; await dbPut('books',b); await refreshBooks(); });
   document.querySelectorAll('.star').forEach(el=>{
     el.addEventListener('click', async ()=>{
       const b = booksCache.find(x=>x.id===state.selectedId); if(!b) return;
@@ -577,204 +430,135 @@ function attachDetailEvents(){
       await dbPut('books', b); await refreshBooks(); render();
     });
   });
-
   const memo = document.getElementById('memoInput');
-  if(memo){
-    let t=null;
-    memo.addEventListener('input', e=>{
-      clearTimeout(t);
-      t = setTimeout(async ()=>{
-        const b = booksCache.find(x=>x.id===state.selectedId); if(!b) return;
-        b.memo = e.target.value; await dbPut('books', b); await refreshBooks();
-      }, 500);
-    });
-  }
-
-  const researchBtn = document.getElementById('researchBtn');
-  if(researchBtn) researchBtn.addEventListener('click', runResearch);
-}
-
-async function runResearch(){
-  const b = booksCache.find(x=>x.id===state.selectedId);
-  if(!b || !sampleNS) return;
-  state.detailResearching = true;
-  render();
-  try{
-    const prompt = `以下の書籍についてWeb検索し、日本語で整理してください。\n書名: ${b.title||'不明'}\n著者: ${b.author||'不明'}\n出版社: ${b.publisher||'不明'}\nISBN: ${b.isbn||'不明'}\n\n次のJSON形式のみで回答してください(説明文や前置きは不要):\n{"overview":["あらすじ・概要の要点(3〜5個)"],"toc":["目次や章立てがわかる場合のみ主要項目。わからなければ空配列"],"reception":["読者の評価・レビューの傾向(3〜5個)"],"sources":[{"url":"参照したURL","title":"ページタイトル"}]}`;
-    const data = await sampleNS.json(prompt, { webSearch:true, modelTier:'default' });
-    b.summary = data;
-    b.summaryGeneratedAt = new Date().toISOString();
-    await dbPut('books', b);
-    await refreshBooks();
-    showToast('内容を整理しました');
-  }catch(err){
-    if(err && err.code==='not_granted'){
-      showToast('AI機能の利用が許可されていません');
-    } else if(err && err.code==='rate_limited'){
-      showToast('混み合っています。しばらくしてからお試しください');
-    } else {
-      showToast('整理に失敗しました: ' + (err && err.message ? err.message : '不明なエラー'));
-    }
-  } finally {
-    state.detailResearching = false;
-    render();
-  }
+  if(memo){ let t=null; memo.addEventListener('input', e=>{ clearTimeout(t); t=setTimeout(async ()=>{ const b=booksCache.find(x=>x.id===state.selectedId); if(!b)return; b.memo=e.target.value; await dbPut('books',b); await refreshBooks(); }, 500); }); }
 }
 
 function renderConfirmModal(){
-  return `
-    <div class="modal-backdrop" id="confirmBackdrop">
-      <div class="modal-box">
-        <p>この本を削除します。よろしいですか?<br>この操作は取り消せません。</p>
-        <div class="modal-actions">
-          <button class="btn btn-ghost" id="cancelDelete">キャンセル</button>
-          <button class="btn btn-danger-outline" id="confirmDelete">削除する</button>
-        </div>
-      </div>
-    </div>
-  `;
+  return `<div class="modal-backdrop" id="confirmBackdrop"><div class="modal-box">
+    <p>この本を削除します。よろしいですか?<br>この操作は取り消せません。</p>
+    <div class="modal-actions"><button class="btn btn-ghost" id="cancelDelete">キャンセル</button><button class="btn btn-danger-outline" id="confirmDelete">削除する</button></div>
+  </div></div>`;
 }
 function attachModalEvents(){
-  const cancel = document.getElementById('cancelDelete');
-  if(cancel) cancel.addEventListener('click', ()=>{ state.confirmDeleteId = null; render(); });
+  const cancel = document.getElementById('cancelDelete'); if(cancel) cancel.addEventListener('click', ()=>{ state.confirmDeleteId=null; render(); });
   const confirmBtn = document.getElementById('confirmDelete');
   if(confirmBtn) confirmBtn.addEventListener('click', async ()=>{
     const id = state.confirmDeleteId;
-    const b = booksCache.find(x=>x.id===id);
     await dbDelete('books', id);
-    if(b && b.coverImageId) await dbDelete('images', b.coverImageId);
-    state.confirmDeleteId = null;
-    state.view = 'list';
-    state.selectedId = null;
-    await refreshBooks();
-    render();
-    showToast('削除しました');
+    state.confirmDeleteId = null; state.view='list'; state.selectedId=null;
+    await refreshBooks(); render(); showToast('削除しました');
   });
 }
 
 /* ---------- Add flow ---------- */
-function openAdd(){
-  state.view = 'add';
-  state.addStep = 'capture';
-  state.addDraft = null;
-  state.pendingImageBlob = null;
-  saveHot();
-  render();
-}
-function closeAdd(){
-  state.view = 'list';
-  state.addStep = 'capture';
-  state.addDraft = null;
-  state.pendingImageBlob = null;
-  saveHot();
-  render();
-}
+function openAdd(){ state.view='add'; state.addStep='choice'; state.addDraft=null; state.scanError=null; render(); }
+function closeAdd(){ stopScan(); state.view='list'; state.addStep='choice'; state.addDraft=null; render(); }
 
 function renderAdd(){
-  const aiAvailable = !!sampleNS;
-  const canImages = aiAvailable && sampleLimits.images;
-
   let body = '';
-  if(state.addStep === 'capture'){
+  if(state.addStep === 'choice'){
     body = `
-      <div class="add-step">
-        <div class="capture-box" id="captureBox">
+      <div class="choice-grid">
+        <div class="choice-card" id="chooseScan">
           <div class="big">📷</div>
-          <div style="margin-top:8px;font-weight:700;">タップして本の写真を撮る</div>
-          <div style="font-size:12px;margin-top:6px;color:var(--ink-sub);">表紙・背表紙・ISBNバーコード周辺のどれでもOK</div>
+          <div class="label">バーコードをスキャン</div>
+          <div class="desc">裏表紙のISBNバーコードにカメラを向けると自動で書誌情報を取得します</div>
         </div>
-        <input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none">
-        ${!canImages ? `<div class="ai-note">※AIによる自動読み取りは現在利用できません。写真を撮った後、手入力で登録できます。</div>` : ''}
-        <button class="btn btn-ghost" id="manualAddBtn">写真なしで手入力する</button>
-      </div>
-    `;
-  } else if(state.addStep === 'extracting'){
+        <div class="choice-card" id="chooseManual">
+          <div class="big">✏️</div>
+          <div class="label">手入力で登録</div>
+          <div class="desc">バーコードが無い本や古い本はこちら</div>
+        </div>
+      </div>`;
+  } else if(state.addStep === 'scanning'){
     body = `
       <div class="add-step">
-        <img class="preview-img" id="previewImg" alt="撮影した写真">
-        <div class="spinner-line"><div class="spinner"></div>AIが書籍情報を読み取っています…</div>
-      </div>
-    `;
+        <div class="scan-wrap">
+          <video id="scanVideo" playsinline muted></video>
+          <div class="scan-guide"></div>
+          <div class="scan-hint">裏表紙のバーコードを枠内に合わせてください</div>
+        </div>
+        ${state.scanError ? `<div class="ai-note">${esc(state.scanError)}</div>` : `<div class="spinner-line"><div class="spinner"></div>スキャン中…</div>`}
+        <button class="btn btn-ghost" id="cancelScanBtn">キャンセル</button>
+      </div>`;
+  } else if(state.addStep === 'looking'){
+    body = `<div class="add-step"><div class="spinner-line"><div class="spinner"></div>書誌情報を検索しています…</div></div>`;
   } else if(state.addStep === 'review'){
     const d = state.addDraft || {};
     body = `
       <div class="add-step">
-        ${state.pendingImageBlob ? `<img class="preview-img" id="previewImg" alt="撮影した写真">` : ''}
-        ${d.confidence ? `<div class="conf-note">AI読み取り精度: ${esc(d.confidence==='high'?'高':d.confidence==='medium'?'中':'低')}(内容を確認・修正してください)</div>` : ''}
+        ${safeHref(d.cover) ? `<img class="detail-cover" src="${esc(d.cover)}" alt="表紙" style="margin:0 auto;">` : ''}
+        ${d.source ? `<div class="conf-note">「${esc(d.source)}」から自動取得しました。内容を確認・修正してください。</div>` : `<div class="conf-note">情報を入力してください。</div>`}
         <div class="extract-form">
           <div class="row"><label>書名</label><input type="text" id="f_title" value="${esc(d.title||'')}" placeholder="書名を入力"></div>
           <div class="row"><label>著者</label><input type="text" id="f_author" value="${esc(d.author||'')}" placeholder="著者名を入力"></div>
           <div class="row"><label>出版社</label><input type="text" id="f_publisher" value="${esc(d.publisher||'')}" placeholder="出版社(任意)"></div>
-          <div class="row"><label>ISBN</label><input type="text" id="f_isbn" value="${esc(d.isbn||'')}" placeholder="ISBN(任意)"></div>
+          <div class="row"><label>ISBN</label><input type="text" id="f_isbn" value="${esc(d.isbn||'')}" placeholder="ISBN(任意・13桁)"></div>
         </div>
-        <button class="btn btn-primary" id="saveBookBtn">この内容で登録する</button>
-      </div>
-    `;
+        <button class="btn btn-primary btn-block" id="saveBookBtn">この内容で登録する</button>
+      </div>`;
   }
-
-  return `
-    <div class="overlay">
-      <div class="overlay-header">
-        <button class="icon-btn" id="addBackBtn">←</button>
-        <h2>本を追加</h2>
-      </div>
-      <div class="overlay-body">${body}</div>
-    </div>
-  `;
+  return `<div class="overlay"><div class="overlay-header"><button class="icon-btn" id="addBackBtn">←</button><h2>本を追加</h2></div><div class="overlay-body">${body}</div></div>`;
 }
 
 function attachAddEvents(){
   if(state.view!=='add') return;
-  const back = document.getElementById('addBackBtn');
-  if(back) back.addEventListener('click', closeAdd);
+  const back = document.getElementById('addBackBtn'); if(back) back.addEventListener('click', closeAdd);
+  const chooseScan = document.getElementById('chooseScan');
+  if(chooseScan) chooseScan.addEventListener('click', startScan);
+  const chooseManual = document.getElementById('chooseManual');
+  if(chooseManual) chooseManual.addEventListener('click', ()=>{ state.addDraft = {}; state.addStep='review'; render(); });
+  const cancelScanBtn = document.getElementById('cancelScanBtn');
+  if(cancelScanBtn) cancelScanBtn.addEventListener('click', ()=>{ stopScan(); state.addStep='choice'; render(); });
+  const saveBtn = document.getElementById('saveBookBtn'); if(saveBtn) saveBtn.addEventListener('click', saveNewBook);
 
-  const capBox = document.getElementById('captureBox');
-  const photoInput = document.getElementById('photoInput');
-  if(capBox && photoInput){
-    capBox.addEventListener('click', ()=> photoInput.click());
-    photoInput.addEventListener('change', onPhotoSelected);
+  if(state.addStep === 'scanning'){
+    const video = document.getElementById('scanVideo');
+    if(video) initScanner(video);
   }
-  const manualBtn = document.getElementById('manualAddBtn');
-  if(manualBtn) manualBtn.addEventListener('click', ()=>{
-    state.addDraft = {};
-    state.pendingImageBlob = null;
-    state.addStep = 'review';
-    render();
-  });
-
-  const previewImg = document.getElementById('previewImg');
-  if(previewImg && state.pendingImageBlob){
-    previewImg.src = URL.createObjectURL(state.pendingImageBlob);
-  }
-
-  const saveBtn = document.getElementById('saveBookBtn');
-  if(saveBtn) saveBtn.addEventListener('click', saveNewBook);
 }
 
-async function onPhotoSelected(e){
-  const file = e.target.files && e.target.files[0];
-  if(!file) return;
-  state.pendingImageBlob = file;
-  state.addStep = 'extracting';
-  render();
+function stopScan(){
+  if(codeReader){ try{ codeReader.reset(); }catch(e){} codeReader = null; }
+}
 
-  if(!sampleNS || !sampleLimits.images){
-    state.addDraft = {};
-    state.addStep = 'review';
-    render();
+async function startScan(){
+  if(typeof ZXing === 'undefined'){
+    showToast('スキャン機能の読み込みに失敗しました。手入力をご利用ください');
+    state.addDraft = {}; state.addStep = 'review'; render();
     return;
   }
+  state.addStep = 'scanning'; state.scanError = null; render();
+}
 
+async function initScanner(videoEl){
   try{
-    const prompt = `あなたは書籍情報の抽出アシスタントです。添付画像は書籍の表紙・背表紙・ISBNバーコード周辺のいずれかの写真です。画像から読み取れる範囲で次の情報を抽出し、JSON形式のみで回答してください(説明文は不要):\n{"title":"書名 or null","author":"著者名 or null","publisher":"出版社名 or null","isbn":"10桁または13桁の数字のみ(ハイフンなし) or null","confidence":"high|medium|low"}\n読み取れない項目はnullにしてください。`;
-    const data = await sampleNS.json(prompt, { images:[file], modelTier:'default' });
-    state.addDraft = data || {};
-  }catch(err){
-    state.addDraft = {};
-    if(err && err.code==='not_granted') showToast('AI機能の利用が許可されていません');
-    else if(err && err.code==='rate_limited') showToast('混み合っています。しばらくしてからお試しください');
-    else showToast('読み取りに失敗しました。手入力してください');
+    codeReader = new ZXing.BrowserMultiFormatReader();
+    await codeReader.decodeFromConstraints(
+      { audio:false, video:{ facingMode:{ ideal:'environment' } } },
+      videoEl,
+      (result, err) => {
+        if(result){
+          const text = result.getText();
+          if(/^\d{10}(\d{3})?$/.test(text)){
+            stopScan();
+            onISBNDetected(text);
+          }
+        }
+      }
+    );
+  }catch(e){
+    state.scanError = 'カメラを起動できませんでした。ブラウザの設定でカメラへのアクセスを許可してください。';
+    render();
   }
+}
+
+async function onISBNDetected(isbn){
+  state.addStep = 'looking'; render();
+  let info = null;
+  try{ info = await lookupByISBN(isbn); }catch(e){ info = null; }
+  state.addDraft = info ? info : { isbn };
   state.addStep = 'review';
   render();
 }
@@ -784,78 +568,26 @@ async function saveNewBook(){
   const author = document.getElementById('f_author').value.trim();
   const publisher = document.getElementById('f_publisher').value.trim();
   const isbn = document.getElementById('f_isbn').value.trim();
-
+  const d = state.addDraft || {};
   const id = newId();
-  let coverImageId = null;
-  if(state.pendingImageBlob){
-    coverImageId = id + '_img';
-    await dbPut('images', { id: coverImageId, blob: state.pendingImageBlob });
-  }
-
   const book = {
     id, title, author, publisher, isbn,
-    coverImageId,
-    status: 'unread',
-    addedAt: new Date().toISOString(),
-    startedAt: '', finishedAt: '',
-    rating: 0, memo: '',
-    summary: null, summaryGeneratedAt: null,
+    cover: d.cover || '', description: d.description || '', source: d.source || '',
+    status: 'unread', addedAt: new Date().toISOString(),
+    startedAt: '', finishedAt: '', rating: 0, memo: '',
   };
   await dbPut('books', book);
   await refreshBooks();
-  state.view = 'detail';
-  state.selectedId = id;
-  state.addDraft = null;
-  state.pendingImageBlob = null;
-  saveHot();
+  state.view = 'detail'; state.selectedId = id; state.addDraft = null;
   render();
   showToast('本を登録しました');
-
-  if(sampleNS && sampleLimits.webSearch && (title || author)){
-    runResearch();
-  }
-}
-
-/* ---------- image hydration (object URLs for covers) ---------- */
-async function hydrateImages(){
-  const nodes = document.querySelectorAll('[data-cover]');
-  for(const node of nodes){
-    const cid = node.getAttribute('data-cover');
-    if(!cid) continue;
-    const url = await getImageURL(cid);
-    if(url){
-      node.innerHTML = `<img src="${url}" alt="表紙">`;
-    }
-  }
-}
-
-/* ---------- hot reload wiring ---------- */
-function saveHot(){
-  if(hot && hot.snapshot){
-    hot.snapshot(()=>({ view: state.view, selectedId: state.selectedId }));
-  }
 }
 
 /* ---------- boot ---------- */
-async function start(savedState){
+(async function start(){
   await refreshBooks();
-  if(savedState && savedState.view){
-    state.view = savedState.view;
-    state.selectedId = savedState.selectedId || null;
-    if(state.view==='detail' && !booksCache.find(b=>b.id===state.selectedId)){
-      state.view = 'list'; state.selectedId = null;
-    }
-  }
   render();
-  await initSample();
-  saveHot();
-}
-
-if(hot && hot.ready){
-  hot.ready(d => start(d || {}));
-} else {
-  start({});
-}
+})();
 </script>
 </body>
 </html>
